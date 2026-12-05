@@ -29,6 +29,33 @@ class Account:
 
 
 @dataclass(slots=True)
+class AccountWithOwner:
+    """Аккаунт вместе с минимальными данными владельца (для админки)."""
+
+    id: int
+    owner_user_id: int
+    tg_user_id: int | None
+    tg_username: str | None
+    tg_name: str | None
+    is_active: int
+    created_ts: int | None
+    owner_username: str | None = None
+    owner_first_name: str | None = None
+
+
+@dataclass(slots=True)
+class AuditEntry:
+    """Запись журнала действий администраторов."""
+
+    id: int
+    admin_id: int
+    action: str
+    target: str | None
+    details: str | None
+    created_ts: int | None
+
+
+@dataclass(slots=True)
 class CachedMessage:
     """Сообщение, сохранённое в кэше в момент получения."""
 

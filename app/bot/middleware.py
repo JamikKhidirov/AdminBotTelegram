@@ -36,4 +36,12 @@ class UserContextMiddleware(BaseMiddleware):
                 await event.answer("⛔ Доступ к боту заблокирован администратором.")
             return None
 
+        if not admin and await db.get_bot_bool("maintenance", False):
+            text = "🛠 Бот на техническом обслуживании. Попробуйте позже."
+            if isinstance(event, CallbackQuery):
+                await event.answer(text, show_alert=True)
+            elif isinstance(event, Message):
+                await event.answer(text)
+            return None
+
         return await handler(event, data)

@@ -12,7 +12,7 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
-from aiogram.types import FSInputFile
+from aiogram.types import FSInputFile, LinkPreviewOptions
 
 from ..domain import MessagePayload
 from ..utils import human_size
@@ -67,16 +67,24 @@ class Notifier:
 
     async def _send_text(self, target_id: int, text: str) -> None:
         try:
-            await self.bot.send_message(target_id, text, link_preview_is_disabled=True)
+            await self.bot.send_message(
+                target_id,
+                text,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+            )
         except TelegramRetryAfter as exc:
             await asyncio.sleep(exc.retry_after + 1)
-            await self.bot.send_message(target_id, text, link_preview_is_disabled=True)
+            await self.bot.send_message(
+                target_id,
+                text,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+            )
         except TelegramBadRequest as exc:
             if "too long" in str(exc).lower():
                 await self.bot.send_message(
                     target_id,
                     text[:4000] + "…",
-                    link_preview_is_disabled=True,
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
                 )
                 return
             log.warning("HTML не принят Telegram (%s), отправляю простым текстом", exc)

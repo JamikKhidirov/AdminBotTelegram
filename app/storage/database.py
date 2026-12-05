@@ -7,7 +7,14 @@ from typing import Iterable
 
 import aiosqlite
 
-from ..domain import Account, CachedMessage, ChatInfo, UserRecord
+from ..domain import (
+    Account,
+    AccountWithOwner,
+    AuditEntry,
+    CachedMessage,
+    ChatInfo,
+    UserRecord,
+)
 
 _conn: aiosqlite.Connection | None = None
 _write_lock = asyncio.Lock()
@@ -81,6 +88,21 @@ CREATE TABLE IF NOT EXISTS user_settings (
     value   TEXT,
     PRIMARY KEY (user_id, key)
 );
+
+CREATE TABLE IF NOT EXISTS bot_settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_id   INTEGER NOT NULL,
+    action     TEXT NOT NULL,
+    target     TEXT,
+    details    TEXT,
+    created_ts INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_ts ON admin_audit(created_ts);
 """
 
 _LEGACY_TABLES = ("messages", "chats", "deleted", "settings")
@@ -150,14 +172,7 @@ async def get_user(user_id: int) -> UserRecord | None:
     await cur.close()
     if not row:
         return None
-    return UserRecord(
-        user_id=row["user_id"],
-        username=row["username"],
-        first_name=row["first_name"],
-        is_blocked=row["is_blocked"],
-        created_ts=row["created_ts"],
-        last_seen_ts=row["last_seen_ts"],
-    )
+    return _row_to_user(row)
 
 
 async def set_user_blocked(user_id: int, blocked: bool) -> None:
@@ -176,17 +191,7 @@ async def list_users(limit: int = 20, offset: int = 0) -> list[UserRecord]:
     )
     rows = await cur.fetchall()
     await cur.close()
-    return [
-        UserRecord(
-            user_id=row["user_id"],
-            username=row["username"],
-            first_name=row["first_name"],
-            is_blocked=row["is_blocked"],
-            created_ts=row["created_ts"],
-            last_seen_ts=row["last_seen_ts"],
-        )
-        for row in rows
-    ]
+    return [_row_to_user(row) for row in rows]
 
 
 async def count_users() -> int:
@@ -202,6 +207,52 @@ async def get_user_blocked(user_id: int) -> bool:
 
 async def count_blocked_users() -> int:
     return await _scalar("SELECT COUNT(*) AS c FROM users WHERE is_blocked = 1")
+
+
+async def count_not_blocked_users() -> int:
+    return await _scalar("SELECT COUNT(*) AS c FROM users WHERE is_blocked = 0")
+
+
+def _like_pattern(term: str) -> str:
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+async def search_users(term: str, limit: int = 20, offset: int = 0) -> list[UserRecord]:
+    term = term.strip().lstrip("@")
+    if not term:
+        return []
+    pattern = _like_pattern(term)
+    cur = await _db().execute(
+        """
+        SELECT * FROM users
+        WHERE CAST(user_id AS TEXT) LIKE ? ESCAPE '\\'
+           OR COALESCE(username, '') LIKE ? ESCAPE '\\'
+           OR COALESCE(first_name, '') LIKE ? ESCAPE '\\'
+        ORDER BY last_seen_ts DESC
+        LIMIT ? OFFSET ?
+        """,
+        (pattern, pattern, pattern, limit, offset),
+    )
+    rows = await cur.fetchall()
+    await cur.close()
+    return [_row_to_user(row) for row in rows]
+
+
+async def count_search_users(term: str) -> int:
+    term = term.strip().lstrip("@")
+    if not term:
+        return 0
+    pattern = _like_pattern(term)
+    return await _scalar(
+        """
+        SELECT COUNT(*) AS c FROM users
+        WHERE CAST(user_id AS TEXT) LIKE ? ESCAPE '\\'
+           OR COALESCE(username, '') LIKE ? ESCAPE '\\'
+           OR COALESCE(first_name, '') LIKE ? ESCAPE '\\'
+        """,
+        (pattern, pattern, pattern),
+    )
 
 
 # ---------------------------------------------------------------- accounts
@@ -263,6 +314,35 @@ async def list_all_accounts() -> list[Account]:
     rows = await cur.fetchall()
     await cur.close()
     return [_row_to_account(row) for row in rows]
+
+
+_ACCOUNT_WITH_OWNER_SELECT = """
+    SELECT a.id, a.owner_user_id, a.tg_user_id, a.tg_username, a.tg_name,
+           a.is_active, a.created_ts,
+           u.username AS owner_username, u.first_name AS owner_first_name
+    FROM accounts a
+    LEFT JOIN users u ON u.user_id = a.owner_user_id
+"""
+
+
+async def list_accounts_page(limit: int = 20, offset: int = 0) -> list[AccountWithOwner]:
+    cur = await _db().execute(
+        _ACCOUNT_WITH_OWNER_SELECT + " ORDER BY a.id DESC LIMIT ? OFFSET ?",
+        (limit, offset),
+    )
+    rows = await cur.fetchall()
+    await cur.close()
+    return [_row_to_account_with_owner(row) for row in rows]
+
+
+async def get_account_with_owner(account_id: int) -> AccountWithOwner | None:
+    cur = await _db().execute(
+        _ACCOUNT_WITH_OWNER_SELECT + " WHERE a.id = ?",
+        (account_id,),
+    )
+    row = await cur.fetchone()
+    await cur.close()
+    return _row_to_account_with_owner(row) if row else None
 
 
 async def list_active_accounts() -> list[Account]:
@@ -516,6 +596,69 @@ async def set_user_bool(user_id: int, key: str, value: bool) -> None:
     await set_user_setting(user_id, key, "1" if value else "0")
 
 
+# ------------------------------------------------------------ bot settings
+
+
+async def get_bot_setting(key: str, default: str | None = None) -> str | None:
+    cur = await _db().execute("SELECT value FROM bot_settings WHERE key = ?", (key,))
+    row = await cur.fetchone()
+    await cur.close()
+    return row["value"] if row else default
+
+
+async def set_bot_setting(key: str, value: str) -> None:
+    async with _write_lock:
+        await _db().execute(
+            "INSERT INTO bot_settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+        await _db().commit()
+
+
+async def get_bot_bool(key: str, default: bool = False) -> bool:
+    raw = await get_bot_setting(key)
+    if raw is None:
+        return default
+    return raw == "1"
+
+
+async def set_bot_bool(key: str, value: bool) -> None:
+    await set_bot_setting(key, "1" if value else "0")
+
+
+# ------------------------------------------------------------- admin audit
+
+
+async def log_admin_action(
+    admin_id: int,
+    action: str,
+    target: str | None = None,
+    details: str | None = None,
+) -> None:
+    async with _write_lock:
+        await _db().execute(
+            "INSERT INTO admin_audit (admin_id, action, target, details, created_ts) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (admin_id, action, target, details, int(time.time())),
+        )
+        await _db().commit()
+
+
+async def list_admin_audit(limit: int = 20, offset: int = 0) -> list[AuditEntry]:
+    cur = await _db().execute(
+        "SELECT * FROM admin_audit ORDER BY id DESC LIMIT ? OFFSET ?",
+        (limit, offset),
+    )
+    rows = await cur.fetchall()
+    await cur.close()
+    return [_row_to_audit(row) for row in rows]
+
+
+async def count_admin_audit() -> int:
+    return await _scalar("SELECT COUNT(*) AS c FROM admin_audit")
+
+
 # ------------------------------------------------------------- maintenance
 
 
@@ -586,6 +729,17 @@ async def _scalar(query: str, params: tuple = ()) -> int:
     return int(row["c"]) if row else 0
 
 
+def _row_to_user(row: aiosqlite.Row) -> UserRecord:
+    return UserRecord(
+        user_id=row["user_id"],
+        username=row["username"],
+        first_name=row["first_name"],
+        is_blocked=row["is_blocked"],
+        created_ts=row["created_ts"],
+        last_seen_ts=row["last_seen_ts"],
+    )
+
+
 def _row_to_account(row: aiosqlite.Row) -> Account:
     return Account(
         id=row["id"],
@@ -594,6 +748,31 @@ def _row_to_account(row: aiosqlite.Row) -> Account:
         tg_username=row["tg_username"],
         tg_name=row["tg_name"],
         is_active=row["is_active"],
+        created_ts=row["created_ts"],
+    )
+
+
+def _row_to_account_with_owner(row: aiosqlite.Row) -> AccountWithOwner:
+    return AccountWithOwner(
+        id=row["id"],
+        owner_user_id=row["owner_user_id"],
+        tg_user_id=row["tg_user_id"],
+        tg_username=row["tg_username"],
+        tg_name=row["tg_name"],
+        is_active=row["is_active"],
+        created_ts=row["created_ts"],
+        owner_username=row["owner_username"],
+        owner_first_name=row["owner_first_name"],
+    )
+
+
+def _row_to_audit(row: aiosqlite.Row) -> AuditEntry:
+    return AuditEntry(
+        id=row["id"],
+        admin_id=row["admin_id"],
+        action=row["action"],
+        target=row["target"],
+        details=row["details"],
         created_ts=row["created_ts"],
     )
 

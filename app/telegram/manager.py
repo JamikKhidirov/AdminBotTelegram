@@ -12,7 +12,7 @@ from telethon.sessions import StringSession
 
 from ..config import settings
 from ..core import security
-from ..domain import Account
+from ..domain import Account, AccountWithOwner
 from ..notifications.notifier import Notifier
 from ..storage import database as db
 from .client import AccountClient
@@ -139,6 +139,24 @@ class AccountManager:
         if account_client is not None:
             await account_client.close()
             log.info("Аккаунт %s остановлен", account_id)
+
+    def health(self, account: Account | AccountWithOwner) -> str:
+        """Состояние аккаунта без раскрытия сессии."""
+        if not account.is_active:
+            return "остановлен"
+        client = self._clients.get(account.id)
+        if client is None:
+            return "не подключён"
+        if client.invalid:
+            return "сессия отозвана"
+        try:
+            connected = client.client.is_connected()
+        except Exception:
+            connected = False
+        return "работает" if connected else "нет соединения"
+
+    def active_clients_count(self) -> int:
+        return len(self._clients)
 
     async def stop_owner_accounts(self, owner_user_id: int) -> None:
         for account in await db.list_accounts(owner_user_id):

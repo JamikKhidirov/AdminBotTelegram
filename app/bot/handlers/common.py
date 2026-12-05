@@ -58,7 +58,11 @@ async def cmd_help(message: Message, is_admin: bool = False) -> None:
         "• Сообщения, отправленные пока бот был выключен, в кэш не попадут."
     )
     if is_admin:
-        text += "\n\n🛡 <b>Админ</b>: /admin — панель управления."
+        text += (
+            "\n\n🛡 <b>Админ</b>: /admin — панель управления.\n"
+            "Там доступны пользователи, аккаунты, health-check, поиск, "
+            "очистка кэша, рассылка, обслуживание и журнал действий."
+        )
     await message.answer(text)
 
 

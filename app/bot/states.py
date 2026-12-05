@@ -7,3 +7,7 @@ class Login(StatesGroup):
     phone = State()
     code = State()
     password = State()
+
+
+class AdminBroadcast(StatesGroup):
+    confirm = State()

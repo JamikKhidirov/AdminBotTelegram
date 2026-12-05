@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher
@@ -38,6 +39,7 @@ async def _cache_cleaner() -> None:
 
 
 async def main() -> None:
+    started_at = time.time()
     setup_logging()
     log.info("Запуск Telegram Deleted Saver (мультиаккаунт)")
 
@@ -63,6 +65,7 @@ async def main() -> None:
     dp.include_router(build_router())
     dp["manager"] = manager
     dp["notifier"] = notifier
+    dp["started_at"] = started_at
 
     tasks = [
         asyncio.create_task(
