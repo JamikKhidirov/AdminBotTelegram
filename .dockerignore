@@ -1,0 +1,13 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+README.md
+docs/
+service/
+.env
+*.session
+*.session-journal

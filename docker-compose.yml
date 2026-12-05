@@ -1,0 +1,24 @@
+services:
+  bot:
+    build: .
+    container_name: telegram-deleted-saver
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # При желании поменяйте часовой пояс для логов
+      TZ: Europe/Moscow
+    volumes:
+      # Именованный том: сессия, база и медиа переживают перезапуск контейнера.
+      - bot-data:/app/data
+      # Вариант с папкой на хосте (удобно смотреть файлы):
+      # - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    stop_grace_period: 20s
+
+volumes:
+  bot-data:
