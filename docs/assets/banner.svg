@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Telegram Deleted Saver — мультиаккаунтный бот для сохранения удалённых сообщений">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1020">
+        <animate attributeName="stop-color" values="#0b1020;#101a3a;#0b1020" dur="12s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#101a3a">
+        <animate attributeName="stop-color" values="#101a3a;#1b2350;#101a3a" dur="12s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#1a1030">
+        <animate attributeName="stop-color" values="#1a1030;#2a1145;#1a1030" dur="12s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8">
+        <animate attributeName="stop-color" values="#38bdf8;#818cf8;#38bdf8" dur="8s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#818cf8">
+        <animate attributeName="stop-color" values="#818cf8;#c084fc;#818cf8" dur="8s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#c084fc">
+        <animate attributeName="stop-color" values="#c084fc;#38bdf8;#c084fc" dur="8s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+
+    <clipPath id="typingClip">
+      <rect x="120" y="232" width="0" height="40">
+        <animate attributeName="width" values="0;0;620;620" keyTimes="0;0.15;0.75;1" dur="9s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.4 0 0.2 1;0 0 1 1"/>
+      </rect>
+    </clipPath>
+
+    <style>
+      .title { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; font-weight: 800; letter-spacing: -1px; }
+      .sub   { font-family: 'Cascadia Code', 'Consolas', 'SF Mono', monospace; }
+      .blink { animation: blink 1.1s steps(1) infinite; }
+      @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      .float { animation: float 7s ease-in-out infinite; }
+      .float2 { animation: float 9s ease-in-out infinite reverse; }
+      @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-14px); }
+      }
+      .pulse { animation: pulse 4.5s ease-in-out infinite; transform-origin: center; }
+      @keyframes pulse {
+        0%, 100% { opacity: 0.5; transform: scale(1); }
+        50% { opacity: 0.9; transform: scale(1.08); }
+      }
+    </style>
+  </defs>
+
+  <!-- Фон -->
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <ellipse cx="170" cy="70" rx="260" ry="170" fill="url(#glow)" class="pulse"/>
+  <ellipse cx="1050" cy="270" rx="300" ry="190" fill="url(#glow)" class="pulse"/>
+
+  <!-- Декоративная сетка -->
+  <g stroke="#ffffff" stroke-opacity="0.045" stroke-width="1">
+    <path d="M0 80 H1200 M0 160 H1200 M0 240 H1200"/>
+    <path d="M200 0 V320 M400 0 V320 M600 0 V320 M800 0 V320 M1000 0 V320"/>
+  </g>
+
+  <!-- Летящие частицы -->
+  <g fill="#38bdf8" opacity="0.8">
+    <circle cx="980" cy="90" r="4" class="float"/>
+    <circle cx="1080" cy="160" r="3" class="float2"/>
+    <circle cx="900" cy="200" r="2.5" class="float"/>
+    <circle cx="1120" cy="70" r="2" class="float2"/>
+  </g>
+  <g fill="#c084fc" opacity="0.75">
+    <circle cx="140" cy="210" r="3" class="float2"/>
+    <circle cx="230" cy="150" r="2" class="float"/>
+    <circle cx="80" cy="120" r="2.5" class="float2"/>
+  </g>
+
+  <!-- Иконка: облако + щит -->
+  <g transform="translate(96 92)" class="float">
+    <rect x="0" y="0" width="88" height="88" rx="22" fill="#0f172a" stroke="url(#accent)" stroke-width="2.5"/>
+    <path d="M22 58 h44 a14 14 0 0 0 2 -27.8 A20 20 0 0 0 30 34 a13 13 0 0 0 -8 24 z"
+          fill="none" stroke="url(#accent)" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M36 48 l8 8 l16 -18" fill="none" stroke="#34d399" stroke-width="4.2"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Заголовок -->
+  <text x="220" y="140" class="title" font-size="58" fill="#f8fafc">
+    Telegram Deleted Saver
+  </text>
+  <rect x="222" y="158" width="520" height="5" rx="2.5" fill="url(#accent)">
+    <animate attributeName="width" values="0;520;520;0" keyTimes="0;0.35;0.85;1" dur="9s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Печатающийся подзаголовок -->
+  <text x="122" y="262" class="sub" font-size="26" fill="#a5b4fc" clip-path="url(#typingClip)">
+    &gt; сохраняем то, что уже удалили_
+  </text>
+  <rect x="742" y="238" width="4" height="30" rx="2" fill="#38bdf8" class="blink"/>
+
+  <!-- Подпись справа -->
+  <g font-family="'Segoe UI', Arial, sans-serif" text-anchor="end">
+    <text x="1104" y="118" font-size="17" fill="#94a3b8">мультиаккаунт · мультипользователь</text>
+    <text x="1104" y="148" font-size="17" fill="#64748b">MTProto + Bot API + SQLite</text>
+  </g>
+</svg>

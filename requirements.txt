@@ -1,9 +1,8 @@
 # aiogram 3.22 — стабильная ветка 3.x
-# (более новые 3.3x требуют pydantic, несовместимый с Python 3.12 на момент сборки)
 aiogram==3.22.0
 pydantic==2.11.10
 
-# Telethon — MTProto-клиент для входа в аккаунт
+# Telethon — MTProto-клиент для входа в аккаунты
 Telethon==1.46.0
 
 # Конфиг из .env
@@ -11,6 +10,9 @@ python-dotenv==1.2.4
 
 # Асинхронный SQLite
 aiosqlite==0.22.1
+
+# Шифрование сессий (Fernet)
+cryptography==51.0.1
 
 # Ускорение шифрования MTProto (необязательно, но заметно быстрее)
 cryptg==0.6.1

@@ -3,7 +3,7 @@ from __future__ import annotations
 import html
 from datetime import datetime
 
-from .models import MessagePayload
+from ..domain import MessagePayload
 
 MEDIA_LABELS = {
     "photo": "фото",
